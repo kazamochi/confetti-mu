@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>confetti-mu — 紙吹雪背景素材ジェネレーター</title>
+<meta name="description" content="ブログやLP・バナーを作る人が、お祝い・セール告知の背景に使う紙吹雪素材を色・形・量を変えてSVG/PNGで持ち帰れる道具。">
+<style>
+  :root { color-scheme: light; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
+         background: #f6f3ee; color: #26221c; }
+  main { max-width: 960px; margin: 0 auto; padding: 24px 16px 48px; }
+  h1 { font-size: 1.5rem; margin: 0 0 4px; }
+  .lead { margin: 0 0 20px; color: #5c554a; }
+  .stage { border: 1px solid #ddd4c4; border-radius: 12px; overflow: hidden;
+           background: repeating-conic-gradient(#e9e4d8 0% 25%, #fbf9f4 0% 50%) 0 0 / 24px 24px; }
+  .stage svg { display: block; width: 100%; height: auto; }
+  .panel { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+           gap: 16px; margin: 20px 0; }
+  fieldset { border: 1px solid #ddd4c4; border-radius: 12px; background: #fffdf8; margin: 0; }
+  legend { font-weight: 700; padding: 0 6px; }
+  .choices { display: flex; flex-wrap: wrap; gap: 6px; }
+  .choices button { border: 1px solid #cbbfa5; background: #fff; border-radius: 999px;
+                    padding: 6px 12px; cursor: pointer; font: inherit; }
+  .choices button[aria-pressed="true"] { background: #26221c; color: #fff8ec; border-color: #26221c; }
+  label.slider { display: block; margin: 6px 0; }
+  input[type="range"] { width: 100%; }
+  .actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 8px 0 20px; }
+  .actions button { border: 0; border-radius: 10px; padding: 12px 18px; cursor: pointer;
+                    font: inherit; font-weight: 700; background: #ef476f; color: #fff; }
+  .actions button.sub { background: #26221c; }
+  .actions button:active { transform: translateY(1px); }
+  .note { color: #5c554a; font-size: .9rem; line-height: 1.7; }
+  #status { min-height: 1.4em; color: #0b7285; font-weight: 700; }
+</style>
+</head>
+<body>
+<main>
+  <h1>🎉 confetti-mu</h1>
+  <p class="lead">ブログやLP・バナーを作る人が、お祝い・セール告知の背景に使う紙吹雪素材を、色・形・量を変えてSVG/PNGで持ち帰れる道具です。</p>
+
+  <div class="stage" id="stage" aria-label="紙吹雪プレビュー"></div>
+
+  <div class="panel">
+    <fieldset><legend>色合い</legend><div class="choices" id="palettes"></div></fieldset>
+    <fieldset><legend>形</legend><div class="choices" id="shapes"></div></fieldset>
+    <fieldset><legend>背景</legend><div class="choices" id="backgrounds"></div></fieldset>
+    <fieldset><legend>量と大きさ</legend>
+      <label class="slider">量 <span id="countVal"></span>
+        <input type="range" id="count" min="20" max="400" step="10" value="160"></label>
+      <label class="slider">大きさ <span id="sizeVal"></span>
+        <input type="range" id="size" min="0.5" max="2" step="0.1" value="1"></label>
+    </fieldset>
+  </div>
+
+  <div class="actions">
+    <button id="shuffle" class="sub">🎲 散らし直す</button>
+    <button id="dlSvg">SVGで保存</button>
+    <button id="dlPng">PNGで保存（1200×630）</button>
+  </div>
+  <p id="status" role="status"></p>
+
+  <p class="note">
+    正直な注意：紙吹雪は端で切れることがあるので、タイル状に繰り返す背景には向いていません。
+    1枚絵の背景・バナー用です。生成はすべてブラウザの中で完結し、画像はどこにも送られません。
+  </p>
+</main>
+<script src="confetti-mu.js"></script>
+<script>
+(function () {
+  "use strict";
+  var state = { palette: "party", shapeSet: "mix", background: "cream",
+                count: 160, size: 1, seed: 20261229 };
+  var stage = document.getElementById("stage");
+  var status = document.getElementById("status");
+
+  function choiceGroup(elId, table, key) {
+    var box = document.getElementById(elId);
+    Object.keys(table).forEach(function (name) {
+      var b = document.createElement("button");
+      b.type = "button";
+      b.textContent = table[name].label;
+      b.dataset.value = name;
+      b.setAttribute("aria-pressed", String(state[key] === name));
+      b.addEventListener("click", function () {
+        state[key] = name;
+        box.querySelectorAll("button").forEach(function (x) {
+          x.setAttribute("aria-pressed", String(x.dataset.value === name));
+        });
+        render();
+      });
+      box.appendChild(b);
+    });
+  }
+
+  function render() {
+    stage.innerHTML = ConfettiMu.buildSvg(state);
+    document.getElementById("countVal").textContent = state.count + "枚";
+    document.getElementById("sizeVal").textContent = state.size.toFixed(1) + "倍";
+  }
+
+  choiceGroup("palettes", ConfettiMu.PALETTES, "palette");
+  choiceGroup("shapes", ConfettiMu.SHAPE_SETS, "shapeSet");
+  choiceGroup("backgrounds", ConfettiMu.BACKGROUNDS, "background");
+
+  document.getElementById("count").addEventListener("input", function (e) {
+    state.count = Number(e.target.value); render();
+  });
+  document.getElementById("size").addEventListener("input", function (e) {
+    state.size = Number(e.target.value); render();
+  });
+  document.getElementById("shuffle").addEventListener("click", function () {
+    state.seed = Math.floor(Math.random() * 1e9); render();
+    status.textContent = "散らし直しました。";
+  });
+
+  function download(blob, name) {
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
+    a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
+  }
+
+  document.getElementById("dlSvg").addEventListener("click", function () {
+    download(new Blob([ConfettiMu.buildSvg(state)], { type: "image/svg+xml" }), "confetti-mu.svg");
+    status.textContent = "SVGを保存しました。";
+  });
+
+  document.getElementById("dlPng").addEventListener("click", function () {
+    var img = new Image();
+    img.onload = function () {
+      var canvas = document.createElement("canvas");
+      canvas.width = ConfettiMu.W; canvas.height = ConfettiMu.H;
+      canvas.getContext("2d").drawImage(img, 0, 0);
+      canvas.toBlob(function (blob) {
+        download(blob, "confetti-mu.png");
+        status.textContent = "PNGを保存しました。";
+      }, "image/png");
+    };
+    img.onerror = function () { status.textContent = "PNG変換に失敗しました。SVGをお試しください。"; };
+    img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(ConfettiMu.buildSvg(state));
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>
